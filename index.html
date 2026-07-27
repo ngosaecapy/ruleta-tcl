@@ -390,15 +390,23 @@
   })();
 
   // ---- selección ponderada del resultado (por outcome, no por triángulo) ----
+  // Regla especial: "Intentá otra vez" nunca puede salir dos veces seguidas.
+  // Si el resultado anterior fue ese, se lo excluye del sorteo y se reparte
+  // la probabilidad entre "Ganaste" y "Suerte para la próxima".
+  let lastOutcomeKey = null;
+
   function pickOutcome(){
-    let r = Math.random() * TOTAL_WEIGHT;
-    for(const key in OUTCOMES){
-      const o = OUTCOMES[key];
+    let pool = Object.values(OUTCOMES);
+    if(lastOutcomeKey === "REINTENTAR"){
+      pool = pool.filter(o => o.key !== "REINTENTAR");
+    }
+    const poolWeight = pool.reduce((s,o)=>s+o.weight, 0);
+    let r = Math.random() * poolWeight;
+    for(const o of pool){
       if(r < o.weight) return o;
       r -= o.weight;
     }
-    const keys = Object.keys(OUTCOMES);
-    return OUTCOMES[keys[keys.length-1]];
+    return pool[pool.length-1];
   }
 
   // Elige al azar uno de los triángulos que representan el resultado ganador
@@ -425,6 +433,7 @@
     spinBtn.disabled = true;
 
     const outcome = pickOutcome();
+    lastOutcomeKey = outcome.key;
     const targetSlice = pickTargetSlice(outcome);
     const extraTurns = 6 + Math.floor(Math.random()*3); // 6 a 8 vueltas completas
 
